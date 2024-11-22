@@ -1,0 +1,238 @@
+What even is this?
+Aren’t there already???
+Is this tool supported by PagerDuty?
+Well, what can you do with it?
+Installation and getting started
+Windows installation
+Authenticating with PagerDuty
+Available commands
+Common command flags
+Command examples
+Companion tools
+What even is this?
+PagerDuty CLI is a command-line interface for PagerDuty. It uses the PagerDuty REST API to communicate with PagerDuty. It’s implemented in TypeScript and Node.js, using the wonderful oclif library.
+
+Aren’t there already???
+Yes, there are many other great ways to use PagerDuty from the command line! This PagerDuty CLI has three very specific goals:
+
+Be easy to install.
+Be easy to use.
+Be good at common PagerDuty end-user tasks.
+If that’s what you’re into, welcome! If not, no hard feelings! You might want to take a look at some of the other popular PagerDuty client libraries. The go-pagerduty project also includes a CLI!
+
+Is this tool supported by PagerDuty?
+Ohhhh no no no no no no no. No. I am making PagerDuty CLI as a labor of love. PagerDuty doesn't support it at all. Really important - I am trying to make it safe, but if you do something bad with it, or if it does something bad on its own, PagerDuty won't help you. The best thing you can do is understand how it works (the code isn't that complicated) so that you can predict what it will do, and test risky stuff on a trial account before you do it for real.
+
+Well, what can you do with it?
+Lots of stuff! Here are some of the things I use it for:
+
+Create incidents from shell scripts
+Assign, acknowledge and resolve incidents in bulk
+Produce CSV files of users, services, incidents, etc. that meet criteria I am interested in
+Bulk disable and enable services (maintenance mode)
+See who's oncall for an escalation policy or schedule
+Use it in Python scripts instead of calling PD REST API directly
+Installation and getting started
+The easiest and best way to install PagerDuty CLI is by pasting the following command in Terminal:
+
+sh -c "$(curl -sL https://raw.githubusercontent.com/martindstone/pagerduty-cli/master/install.sh)"
+
+This will install PagerDuty CLI and all its dependencies to /usr/local/lib/pd and create a symlink at /usr/local/bin/pd. This is a nice way to install, because it makes the CLI self-contained and independent of any other libraries or Node.js versions on your system. Installing this way also allows the CLI to self-update when new versions are released, by typing pd update.
+
+Because it’s implemented in Node.js and published to npm, PagerDuty CLI can also be installed directly via npm:
+
+npm install -g pagerduty-cli
+
+If you install via npm, the pd update command won't work. Instead, you should use something like npm up -g pagerduty-cli. Or you can install a specific version with npm i -g pagerduty-cli@x.y.z. When you install this way, dependencies will be installed to their usual locations by npm, and you’re responsible for having an appropriate version of Node.js available on your system (16+ as of this writing.)
+
+Windows installation
+You can download prepackaged installers for x86 and x64. These can also self-update using the pd update command.
+
+Authenticating with PagerDuty
+Once the PagerDuty CLI is installed, the next thing you’ll probably want to do is start using it. This means you’ll need to log in to PagerDuty. The easiest way to do this on most systems is by typing the following command:
+
+pd login
+
+This will open up your system’s web browser to the PagerDuty login page, where you can enter your credentials and choose the domain you want to log in to.
+
+Some environments don’t allow you to open a web browser from your terminal. In these environments, you should get a PagerDuty API token, and then type:
+
+pd auth:set
+
+PagerDuty CLI supports both Legacy API tokens (you get these in the PagerDuty web app under Developer Tools > API Access) and OAuth Bearer tokens. It’s almost always better to use OAuth Bearer tokens. For an easy way to get a PagerDuty OAuth Bearer token, you can use the PagerDuty OAuth Token Giver-Outer.
+
+PagerDuty CLI keeps all your authenticated domains in a list. You can see which domain you’re currently using by typing pd auth:get. You can see all your authenticated domains by typing pd auth:list and switch to a domain in the list by typing pd auth:use -a <ALIAS>. To delete a domain from the list, use pd auth:delete -a <ALIAS>.
+
+By default, when you log in to a domain using pd login, pd auth:web, pd auth:set or pd auth:add, PagerDuty CLI switches your current default domain to the one you just authenticated with. If you just want to authenticate to a new domain, but don't want to switch to it, use the --no-default flag.
+
+If you want to run a PagerDuty CLI command against a specific authenticated domain that isn’t your current default, use the -b <ALIAS> flag with any of the other CLI commands.
+
+If you don't want to use any saved tokens, and just pass a token on the command line, you can use --token <YOUR_PD_REST_API_TOKEN> - this works with both legacy API tokens and OAuth tokens.
+
+Available commands
+The complete list of PagerDuty CLI commands and arguments is available here. But the PagerDuty CLI also has full online help, so you can start exploring commands by typing pd help:
+
+% pd help
+PagerDuty Command Line Interface
+
+VERSION
+  pagerduty-cli/0.0.59 darwin-x64 node-v15.8.0
+
+USAGE
+  $ pd [COMMAND]
+
+TOPICS
+  auth      Get/Set authentication token
+  ep        See/manage escalation policies
+  incident  See/manage incidents
+  rest      Make raw requests to PagerDuty REST endpoints
+  schedule  See/manage schedules
+  service   See/manage services
+  user      See/manage users
+
+COMMANDS
+  autocomplete  display autocomplete installation instructions
+  commands      list all the commands
+  help          display help for pd
+  log           Show PagerDuty Domain Log Entries
+  login         Authenticate with PagerDuty in the browser
+  update        update the pd CLI
+Topics are like folders containing related commands. To see the available commands in the incident topic, type pd help incident:
+
+% pd help incident
+See/manage incidents
+
+USAGE
+  $ pd incident:COMMAND
+
+COMMANDS
+  incident:ack       Acknowledge PagerDuty Incidents
+  incident:create    Create a PagerDuty Incident
+  incident:list      List PagerDuty Incidents
+  incident:log       Show PagerDuty Incident Log Entries
+  incident:notes     See or add notes on PagerDuty Incidents
+  incident:open      Open PagerDuty Incidents in your browser
+  incident:priority  Set priority on PagerDuty Incidents
+  incident:resolve   Resolve PagerDuty Incidents
+and to get help on the pd incident:ack command:
+
+% pd help incident:ack
+Acknowledge PagerDuty Incidents
+
+USAGE
+  $ pd incident:ack
+
+OPTIONS
+  -F, --from=from      Login email of a PD user account for the "From:" header. Use only with legacy API tokens.
+  -h, --help           show CLI help
+  -i, --ids=ids        Incident ID's to acknowledge. Specify multiple times for multiple incidents.
+  -m, --me             Acknowledge all incidents assigned to me
+  -p, --pipe           Read incident ID's from stdin.
+  -z, --snooze=snooze  Also snooze selected incidents for the specified amount of time (5m, '1 hour', default unit is seconds).
+Common command flags
+There are some flags that you’ll see used across many different commands in the PagerDuty CLI. Here are some interesting ones:
+
+Flag	Meaning
+-p, --pipe	
+The -p flag is used for connecting commands together using pipes. So, for example, you could get a list of incidents that meet some criteria using pd incident:list, and then acknowledge all those incidents using pd incident:ack.
+
+In general, the -p flag on commands that list PagerDuty objects causes the command to output only the PagerDuty ID’s of the objects that are found, and on commands that modify PagerDuty objects, the -p flag causes the command to expect a list of PagerDuty object ID’s on stdin. This means that you can also use the -p flag with lists of PagerDuty objects that come from somewhere else. For example, if you have a text file called my_incidents.txt with a list of PagerDuty incident ID’s in it, you could acknowledge all the incidents in the list by typing cat my_incidents.txt | pd incident:ack -p
+
+--csv	All of the list commands output a nice looking table, but it’s natural to want to export the results to a CSV file that can be opened in a spreadsheet. --csv exports whatever you see in the table to a CSV file. For example: pd user:list --csv > my_users.csv will export all your users to a CSV file.
+--json	This flag gives you the raw JSON (including all fields!!) of the REST API response from PagerDuty.
+--output=json	This flag is different from --json; it gives you a JSON representation of just the table data from a list command.
+-k, --keys	The -k flag is used to get additional fields from PagerDuty in your output. Its argument is a JSONPath expression. For example, the default user:list command doesn’t give the names of the teams that each user is on. But we know from the API reference that the PagerDuty User object has an element called teams that is an array of Team Reference objects with their names in an element called summary. So if we want to see the team names in our list of users, we can add that field by specifying its JSON Path: pd user:list -k ‘teams[*].summary’. You can add as many -k flags as you like to the command to get the fields you want in your output.
+Command examples
+Find all users whose role is ‘admin’
+
+pd user:list -k role --filter role='^admin$'
+
+List all services whose names begin with ‘dev’
+
+pd service:list -n dev
+
+Disable (put in maintenance mode) all services whose names begin with ‘dev’
+
+pd service:list -n dev -p | pd service:disable -p
+
+Resolve all incidents that are open in the ‘Appliances’ service:
+
+pd incident:list -S 'Facilities Management' -p | pd incident:resolve -p
+
+Resolve all incidents that were opened between Christmas and New Year’s
+
+pd incident:list --since '12/25/2020' --until '1/1/2021' -p | pd incident:resolve -p
+
+List all escalation policies whose names contain ‘Dev’ and include the names and ID’s of the services that use them
+
+pd ep:list --filter name=Dev -k 'services[*].summary' -k 'services[*].id'
+
+List all escalation policies whose names contain ‘Dev’ and include the names and ID’s of the services that use them, and export that list to a CSV file
+
+pd ep:list --filter name=Dev -k 'services[*].summary' -k 'services[*].id' --csv > my_eps.csv
+
+Get a CSV file of all the PagerDuty services that have ServiceNow webhook extensions
+
+pd rest:fetch -e webhooks \
+  -t \
+  -k name \
+  -k outbound_integration.id \
+  -k outbound_integration.summary \
+  -k webhook_object.id \
+  -k webhook_object.summary \
+  --filter outbound_integration.summary=ServiceNow \
+  --sort webhook_object.summary \
+  --csv \
+  > ~/my_servicenow_services.csv
+Get a list of all ServiceNow webhooks with the Service they are on
+
+pd rest:fetch \
+    -e webhooks \
+    -t \
+    -k outbound_integration.summary \
+    -k webhook_object.summary \
+    -k config.target \
+    --filter outbound_integration.summary=ServiceNow
+Use bash scripting to loop over a set of responses
+
+Get alert details for all open incidents:
+
+for i in `pd incident:list -p`; do pd rest:fetch -e incidents/${i}/alerts -t -k id -k summary -k html_url -k incident.html_url; done
+Get the Percent Reduction of Alerts to Incidents:
+
+To skip some services, add the Service name to the exempt_services array.
+
+alert_total=0
+incident_total=0
+IFS=$'\n'
+exempt_services=('Order Entry -  Infrastructure' 'Order Entry - UX' 'Point of Sale Processing. 🛒')
+for row in `pd rest:fetch -e incidents -t -k alert_counts.all -k service.summary -P "since=2020-11-30T00:00:00Z" -P "until=2021-02-10T00:00:00Z" --output=csv --no-header`; do 
+	alerts=$(echo $row | cut -f2 -d,)
+	service_name=$(echo $row | cut -f3 -d,)
+	if [[ ! " ${exempt_services[@]} " =~ " ${service_name} " ]]; 
+	then 
+		alert_total=$((alert_total + alerts))
+		if [[ "0"<$alerts ]]
+			then incident_total=$((incident_total + 1))
+		fi
+	fi
+done
+echo $alert_total "alerts"
+echo $incident_total "incidents with alerts"
+if [[ $alert_total > 0 ]] 
+	then echo $((100*(alert_total-incident_total)/alert_total)) "% reduction"
+fi
+Companion tools
+These tools are great for expanding what you can do with PagerDuty CLI:
+
+FX is a command-line JSON processing tool with powerful filtering and output options
+Dasel allows you to query and modify data structures using selector strings, and can understand JSON, YAML, TOML, XML and CSV.
+Here's an example of using PagerDuty CLI with FX and Dasel to get a CSV of incidents with separate created at date and time columns:
+
+pd incident list -k created_at --output json \
+  | fx ".map((x) => { \
+    return { \
+      ...x, \
+      created_at_date: (new Date(x.created_at)).toLocaleDateString(), \
+      created_at_time: (new Date(x.created_at)).toLocaleTimeString()}})" \
+  | dasel -r json -w csv
